@@ -32,11 +32,11 @@ claude --ide --resume b904391f-1524-465a-86b7-0df02ed3d82a
   - **Resume:** `claude --ide --resume b904391f-1524-465a-86b7-0df02ed3d82a` (gandalf)
   - **Why:** Typical feature work with tests on top of Steps 1–2. The rules are fully specified in Decisions.
   - **Prompt:** Implement Step 3 of PLAN.md: `updateFromRouteConnex()` and `refreshFromRouteConnex()`. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The rules are in PLAN.md → Decisions (Updating a Run) and `docs/features/callbacks.md` (step 5, which issue #9 will build on this method). Steps 1–2 added `RouteConnexRun`, `RouteConnexRunStatus`, `RouteConnexRunRecorder` (which already parses `data` from the API's answers) and the `RouteConnexRequestException` named constructors. Use the `package-testing` skill. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. Add the step's items to `CHANGELOG.md` under `# feature/run-tracking`. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start Step 4.
-- [ ] **4. Boost skill, README and project docs**
+- [x] **4. Boost skill, README and project docs**
   - **Model:** `sonnet`
   - **Effort:** `medium`
   - **Session:** `new`
-  - **Resume:** –
+  - **Resume:** `claude --ide --resume 879cc49a-e2fa-4398-ab5b-d8a27fedba8f` (gandalf)
   - **Why:** Documentation that must match the code exactly. A fresh session reads the code as it is instead of remembering what was intended.
   - **Prompt:** Implement Step 4 of PLAN.md: Boost skill, README and project docs. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. Steps 1–3 added the `route_connex_runs` migration, `RouteConnexRunStatus`, the `RouteConnexRun` model (`app`, `updateFromRouteConnex()`, `refreshFromRouteConnex()`), `RouteConnexRunRecorder`, `RouteConnexRunCreated`, `models.run` and `runs.store_request`/`runs.store_response`, and the System endpoints now return the stored Run. Read them in `src/`, `config/`, `database/` and the tests before writing anything, and document what the code does. Use the `package-generate-skill` skill for the Boost skill. Never name consumer apps or private RouteConnex repos in the docs. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. Add the step's items to `CHANGELOG.md` under `# feature/run-tracking`. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start the review.
 
@@ -205,13 +205,18 @@ State found during planning:
 
 ### Step 4: Boost skill, README and project docs
 
-**Status:** todo
+**Status:** done
 
-- [ ] `resources/boost/skills/route-connex-laravel-development/SKILL.md` (with the `package-generate-skill` skill): System calls return a `RouteConnexRun`, reading it (`run_id`, `status`, `meta`, `app`), `refreshFromRouteConnex()`, `RouteConnexRunCreated`, publishing the migration, `models.run`, `runs.store_*`, the MongoDB subclass, the connection rule, and binding a `RouteConnexRunRecorder` subclass
-- [ ] `README.md`: a Runs section (migration, reading and refreshing Runs, the event, config, MongoDB), and the Meta and Responses sections updated for System calls returning a Run
-- [ ] `docs/features/run-tracking.md`: Status `in progress`, plus the details settled in Decisions (what `response` and `type` hold, `checkApp()` before the call, the no-Run-ID and unknown-status exceptions, `updateFromRouteConnex()` and its rule, no status events or purge until #9 and #8, the recorder's namespace), and an "Already in the code" section that says what ships here
-- [ ] `docs/roadmap.md`: the `RouteConnexRun` tracking theme is `in progress`
-- [ ] `docs/features/callbacks.md`: `updateRun()` uses `RouteConnexRun::updateFromRouteConnex()`. `docs/features/overrides.md`: the recorder's namespace. `docs/features/sdk-layer.md`: `result()` now stores the Run. `docs/concepts.md`, only if a term changed.
+- [x] `resources/boost/skills/route-connex-laravel-development/SKILL.md` (with the `package-generate-skill` skill): System calls return a `RouteConnexRun`, reading it (`run_id`, `status`, `meta`, `app`), `refreshFromRouteConnex()`, `RouteConnexRunCreated`, publishing the migration, `models.run`, `runs.store_*`, the MongoDB subclass, the connection rule, and binding a `RouteConnexRunRecorder` subclass
+- [x] `README.md`: a Runs section (migration, reading and refreshing Runs, the event, config, MongoDB), and the Meta and Responses sections updated for System calls returning a Run
+- [x] `docs/features/run-tracking.md`: Status `in progress`, plus the details settled in Decisions (what `response` and `type` hold, `checkApp()` before the call, the no-Run-ID and unknown-status exceptions, `updateFromRouteConnex()` and its rule, no status events or purge until #9 and #8, the recorder's namespace), and an "Already in the code" section that says what ships here
+- [x] `docs/roadmap.md`: the `RouteConnexRun` tracking theme is `in progress`
+- [x] `docs/features/callbacks.md`: `updateRun()` uses `RouteConnexRun::updateFromRouteConnex()`. `docs/features/overrides.md`: the recorder's namespace. `docs/features/sdk-layer.md`: `result()` now stores the Run. `docs/concepts.md`, only if a term changed.
+
+**Notes:**
+
+- The README's and the skill's Testing examples now mock a System call with a `RouteConnexRun` instead of a `RouteConnexResponse`, and the exception tables list the new cases. `docs/concepts.md` needed no change.
+- The skill's steps are renumbered (5 is now Runs, so exceptions are 6 and App models 7).
 
 **Validate:** `make test`
 **Commit:** `Document RouteConnexRun tracking in the Boost skill, README and project docs`

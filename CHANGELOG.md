@@ -13,6 +13,7 @@
 - Requires `illuminate/queue`.
 - `$run->refreshFromRouteConnex()` updates a Run from RouteConnex with the Run's own App.
 - `$run->updateFromRouteConnex()` updates a Run from RouteConnex's data; a finished status stays final.
+- Boost skill, README and project docs describe Run tracking.
 
 ---
 

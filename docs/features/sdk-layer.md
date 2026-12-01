@@ -40,7 +40,7 @@ return [
 ];
 ```
 
-The facade mirrors the SDK's endpoint tree, with the SDK's names and signatures. Calls return a `RouteConnexResponse` (once [`RouteConnexRun` tracking](run-tracking.md) lands, a Service that works with a System returns the `RouteConnexRun` the package stored instead). Meta is a named argument on System endpoints, and the package puts it where the API expects it (JSON in the query for `GET`, in the body otherwise); a non-empty `meta:` replaces any `_meta_` already in the data. `RouteConnex::app('name')` returns the same API for another config App:
+The facade mirrors the SDK's endpoint tree, with the SDK's names and signatures. Calls return a `RouteConnexResponse`, except a Service that works with a System, which returns the `RouteConnexRun` the package stored ([`RouteConnexRun` tracking](run-tracking.md)). Meta is a named argument on System endpoints, and the package puts it where the API expects it (JSON in the query for `GET`, in the body otherwise); a non-empty `meta:` replaces any `_meta_` already in the data. `RouteConnex::app('name')` returns the same API for another config App:
 
 ```php
 use RouteConnex\Laravel\Facades\RouteConnex;
@@ -81,7 +81,7 @@ Every exception the package throws extends `RouteConnexException`, so a consumer
 - The `RouteConnex` facade over a container singleton, which builds one SDK `ErClient` per App.
 - A fluent API that mirrors the SDK's endpoints, each one mapped explicitly, so return types are known and the Boost skill can list them. A new SDK endpoint needs a small change here before the facade offers it; until then it's reachable through `RouteConnex::sdk()`.
   - every call returns a `RouteConnexResponse`, which extends Laravel's HTTP client `Response` (`json()`, `status()`, `successful()`); Guzzle throws on 4xx/5xx, so a returned response is always successful
-  - endpoints under a System (`microsoftSharepoint()`, `hpeContentManager()`) all go through one protected step that turns the response into the call's result. It returns the response for now; [`RouteConnexRun` tracking](run-tracking.md) changes it to store and return a `RouteConnexRun`
+  - endpoints under a System (`microsoftSharepoint()`, `hpeContentManager()`) all go through one protected step, `result()`, that turns the response into the call's result: it stores the Run through `RouteConnexRunRecorder` and returns the `RouteConnexRun` ([`RouteConnexRun` tracking](run-tracking.md))
   - full SDK signatures (`get(array $query, array $body, array $headers)`, `post(array $body, array $query, array $headers)`), plus a `meta:` argument on every call under a System
   - `RouteConnex::app(string $name)` returns the client of a config App; [Multiple Apps](apps.md) widened it to any `RouteConnexAppContract`, such as App models
 - `RouteConnex::sdk()` returns the configured `ErClient` as a fallback; it throws the SDK's and Guzzle's own exceptions.
@@ -90,7 +90,7 @@ Every exception the package throws extends `RouteConnexException`, so a consumer
   - `RouteConnexRequestException`: the API answered a Service call with 4xx or 5xx, including 401 and 403; carries the `RouteConnexResponse`
   - `RouteConnexConnectionException`: the API couldn't be reached, or a request failed without a 4xx or 5xx answer
   - `RouteConnexAuthenticationException`: the token request failed or issued no usable token; carries the `RouteConnexResponse` when there is one
-  - `RouteConnexConfigurationException`: no default App, an unknown App, or empty Credentials, checked on first use. [Run tracking](run-tracking.md) adds its own case (a Run saved with both or neither of `app_name` and `app_id`, see [decision 0004](../decisions/0004-runs-store-app-name-or-id.md))
+  - `RouteConnexConfigurationException`: no default App, an unknown App, or empty Credentials, checked on first use. [Run tracking](run-tracking.md) adds its own cases (a Run saved with both or neither of `app_name` and `app_id`, see [decision 0004](../decisions/0004-runs-store-app-name-or-id.md); a model App with no key before a System call; a Run's model App that is gone)
 - Request data that can't be encoded as JSON (invalid UTF-8 in a body, or Meta on `GET`) throws `\InvalidArgumentException`, not a package exception, with the original as `previous`. It's a bug in the calling code, so `dontReport(RouteConnexException::class)` doesn't hide it.
 - The bundled Laravel Boost skill (`resources/boost/skills/route-connex-laravel-development`) documents the config, the facade and the exceptions for coding agents in consumer apps.
 - New Composer requirements: `route-connex/route-connex-sdk-php`, `guzzlehttp/guzzle` and `illuminate/http`.

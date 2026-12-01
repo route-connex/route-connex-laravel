@@ -55,7 +55,7 @@ php artisan vendor:publish --tag="route-connex-laravel-migrations"
 php artisan migrate
 ```
 
-The migration creates the `route_connex_apps` table (or collection, on MongoDB) for [App models](#app-models). Skip it if all your Apps are in config or in your own table.
+The migrations create the `route_connex_apps` table (or collection, on MongoDB) for [App models](#app-models), and `route_connex_runs` for [Runs](#runs). Skip the Apps one if all your Apps are in config or in your own table. Runs need theirs: System calls store a Run.
 
 ### Publishing the Views
 
@@ -107,7 +107,7 @@ ROUTE_CONNEX_APP=default
 ],
 ```
 
-`models.app` sets the App model class (default `RouteConnex\Laravel\Models\RouteConnexApp`); see [App models](#app-models).
+`models.app` sets the App model class (default `RouteConnex\Laravel\Models\RouteConnexApp`); see [App models](#app-models). `models.run` sets the Run model class, and `runs.store_request` and `runs.store_response` turn off storing either payload; see [Runs](#runs).
 
 The config is checked when an App is first used, not at boot, so an app without Credentials still boots.
 
@@ -202,9 +202,62 @@ RouteConnex::microsoftSharepoint()->files()->post([
 ], meta: ['invoice_id' => $invoice->id]);
 ```
 
+### Runs
+
+Every System call (`files()`, `driveColumns()` and `records()`) stores a `RouteConnexRun` once the API returns a Run ID, and returns it instead of the response. [Publish and run the migrations](#publishing-and-running-the-migrations) first.
+
+```php
+$run = RouteConnex::app($integration)->microsoftSharepoint()->files()->post($body, meta: ['invoice_id' => $invoice->id]);
+
+$run->run_id;       // RouteConnex's Run ID
+$run->status;       // RouteConnexRunStatus::Created
+$run->type;         // the Run type's name, or null
+$run->service;      // "POST microsoft-sharepoint/files"
+$run->meta;         // ['invoice_id' => 42]
+$run->request;      // ['query' => [...], 'body' => [...]] as sent, `_meta_` included
+$run->response;     // the API's `data` object
+$run->app;          // the App that started it
+$run->finished_at;
+```
+
+`status` is a `RouteConnexRunStatus`: `Created`, `Queued`, `Running`, `Succeeded`, `DryRun`, `Failed` or `Errored`. `$run->status->isFinished()` is true for the last four.
+
+A Run belongs to a config App (`app_name`) or to a model App (`app_id`), never both. `$run->app` returns that App again (a model App is found through `models.app`) and throws `RouteConnexConfigurationException` when it is gone. A model App must be saved before a System call, or the call throws before anything is sent.
+
+`$run->refreshFromRouteConnex()` asks RouteConnex for the Run with its own App, saves its status, type, response and `finished_at`, and returns the Run. A finished status is final: a finished Run isn't updated again. It throws `RouteConnexRequestException` when the answer has no known status. `$run->updateFromRouteConnex($status, $data)` does the same from the Run's `data` as the API sends it, and returns whether the status changed.
+
+`RouteConnexRunCreated` fires once a Run is stored, with the Run as `$event->run`. Listeners can be queued. Events for later status changes, Callbacks and purging old payloads aren't part of the package yet.
+
+```php
+Event::listen(RouteConnexRunCreated::class, fn (RouteConnexRunCreated $event) => logger($event->run->run_id));
+```
+
+A call that fails (4xx, 5xx or no connection) stores nothing. So does an answer with no Run ID or an unknown status, which throws `RouteConnexRequestException`. `run()->_id_($id)->get()` creates no Run.
+
+Set `runs.store_request` or `runs.store_response` to `false` to store `null` instead of that payload. MySQL stores JSON keys in its own order, so `meta`, `request` and `response` read back with the same values but maybe another key order.
+
+A Run is stored on the Run model's own connection if it sets one, else on its model App's connection (a Tenant's Runs stay in the Tenant's database), else on the default connection.
+
+To change the model, extend it and set the subclass in `models.run`. On MongoDB, add `DocumentModel` and set `$connection` when MongoDB isn't your default connection or the App is on another one:
+
+```php
+class RouteConnexRun extends \RouteConnex\Laravel\Models\RouteConnexRun
+{
+    use \MongoDB\Laravel\Eloquent\DocumentModel;
+
+    protected $connection = 'mongodb';
+}
+```
+
+To change how Runs are stored, bind a subclass of `RouteConnex\Laravel\Runs\RouteConnexRunRecorder`, which is resolved on every call. Override its protected steps, for example `attributes()` to fill extra columns:
+
+```php
+$this->app->bind(RouteConnexRunRecorder::class, MyRunRecorder::class);
+```
+
 ### Responses
 
-Calls return a `RouteConnexResponse`, which extends Laravel's HTTP client `Response`:
+`routeConnex()` and `run()` calls return a `RouteConnexResponse`, which extends Laravel's HTTP client `Response`. System calls return a [Run](#runs) instead, with the API's `data` in `$run->response`:
 
 ```php
 $response = RouteConnex::routeConnex()->about()->get();
@@ -220,10 +273,10 @@ Every exception extends `RouteConnexException` and keeps the original as `getPre
 
 | Exception                            | When                                                                                                    |
 |--------------------------------------|---------------------------------------------------------------------------------------------------------|
-| `RouteConnexConfigurationException`  | no default App, an unknown App, or empty Credentials (config or model App)                              |
+| `RouteConnexConfigurationException`  | no default App, an unknown App, empty Credentials, a model App with no key before a System call, or a Run whose model App is gone |
 | `RouteConnexAuthenticationException` | the token request failed or issued no usable token; `response()` holds the API's answer, if any        |
 | `RouteConnexConnectionException`     | the API couldn't be reached, or a request failed without a 4xx or 5xx answer                            |
-| `RouteConnexRequestException`        | the API answered a call with 4xx or 5xx, including 401 and 403; `response()` holds the API's error body |
+| `RouteConnexRequestException`        | the API answered a call with 4xx or 5xx, including 401 and 403, or a System call's answer has no Run ID or an unknown status; `response()` holds the API's answer |
 
 ```php
 use RouteConnex\Laravel\Exceptions\RouteConnexRequestException;
@@ -249,7 +302,12 @@ To silence the package's exceptions, add `$exceptions->dontReport(RouteConnexExc
 
 ```php
 RouteConnex::shouldReceive('microsoftSharepoint->files->post')
-    ->andReturn(new RouteConnexResponse(new Response(200, [], '{"data":"ok"}')));
+    ->andReturn(new RouteConnexRun([
+        'run_id' => 'run-1',
+        'app_name' => 'default',
+        'service' => 'POST microsoft-sharepoint/files',
+        'status' => RouteConnexRunStatus::Created,
+    ]));
 ```
 
 `RouteConnex::fake()` is planned for a later release.
