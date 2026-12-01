@@ -97,7 +97,7 @@ $this->app->bind(RouteConnexTenancy::class, AppTenancy::class);
 - **Models in config:** `models.app` (default `RouteConnexApp`, see [Multiple Apps](apps.md)) and `models.run` (default `RouteConnexRun`, see [`RouteConnexRun` tracking](run-tracking.md)). The package always uses the configured class, never the default one directly: in queries, relations, Callbacks and the purge. A subclass can change the table, the connection, casts and fields, or add laravel-mongodb's `DocumentModel` trait.
 - **Classes from the container:** each is resolved from the container, so binding a subclass replaces it everywhere:
   - `RouteConnexClientFactory`: builds the SDK client for an App, for example to add a proxy or a token store
-  - `RouteConnexRunRecorder`: stores the `RouteConnexRun` after the API call, for example to fill extra columns
+  - `RouteConnexRunRecorder` (`RouteConnex\Laravel\Runs`): stores the `RouteConnexRun` after the API call, for example to fill extra columns
   - `RouteConnexCallbackHandler`: runs the Callback steps (see [Callbacks as events](callbacks.md)), for example to add checks
   - `RouteConnexCallbackUrlGenerator`: builds the callback URL of an App, for example on a Tenant's own subdomain
   - `RouteConnexTenancy`: how the consumer app's Tenants work, for code that runs without a request to set the Tenant (see below)

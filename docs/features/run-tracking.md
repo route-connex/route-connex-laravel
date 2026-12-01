@@ -1,6 +1,6 @@
 # `RouteConnexRun` tracking
 
-**Status:** planned
+**Status:** in progress
 **Target version:** 0.x
 
 ## Summary
@@ -81,12 +81,16 @@ class RouteConnexRun extends \RouteConnex\Laravel\Models\RouteConnexRun
   - `status`: cast to the `RouteConnexRunStatus` enum (`created`, `queued`, `running`, `succeeded`, `dry-run`, `failed`, `errored`), with `isFinished()`
   - `meta`, `request`, `response`: JSON, cast to arrays
   - `finished_at`, `purged_at` and timestamps
-- A Run is stored only once the API has returned a Run ID. If the call fails, the package throws (see [Laravel layer over the SDK](sdk-layer.md)) and stores nothing.
+- A Run is stored only once the API has returned a Run ID (`data.id`). If the call fails, the package throws (see [Laravel layer over the SDK](sdk-layer.md)) and stores nothing. An answer without a Run ID, or with an unknown `data.status.id`, throws `RouteConnexRequestException` and stores nothing. An answer without a status stores `created`.
+- `checkApp()` runs before the request is sent: an App that isn't a config App and whose class isn't exactly the `models.app` class, or a model App without a key, throws `RouteConnexConfigurationException`, so no call is made whose Run couldn't be found again. The match is on the exact class: a subclass can change the table or the connection, so `models.app::find()` wouldn't look where it is. Config Apps always pass, and Services that create no Run (`about`, `test-auth`, `run/{id}`) work with any App. Set a Tenant's connection on the App model class (a `$connection` property or `getConnectionName()`), not with `->on()` on an instance, so `$run->app` finds the App.
+- What is stored: `type` is `data.type.name`, `response` is the answer's `data` object, `request` is `['query' => ..., 'body' => ...]` as sent with `_meta_`, and `service` is e.g. `POST microsoft-sharepoint/files`. `run()->_id_($id)->get()` isn't a System call and stores nothing.
+- The recorder is `RouteConnexRunRecorder` (`RouteConnex\Laravel\Runs`), resolved from the container on every call, with protected steps a subclass can override.
 - `RouteConnexRunCreated` (`RouteConnex\Laravel\Events`) fires once the Run is stored, with the `RouteConnexRun`. The events for later status changes are in [Callbacks as events](callbacks.md).
 - `runs.store_request` and `runs.store_response` turn off storing either payload.
 - `$run->app` returns the App that started the Run: the config App by `app_name`, or the model App by `app_id` through `models.app`, loaded from the App model's own connection.
 - **Connection:** a Run model that sets its own connection always uses it. Otherwise a Run of a model App is stored on that App's connection, so a Tenant's Runs stay in the Tenant's database, and a Run of a config App uses the default connection.
-- `$run->refreshFromRouteConnex()`: gets the Run from RouteConnex through the SDK with the Run's own App, then updates its status, type, response and `finished_at`. It fires the same status events as a Callback (see [Callbacks as events](callbacks.md)).
+- `$run->refreshFromRouteConnex()`: gets the Run from RouteConnex through the SDK with the Run's own App, then updates its status, type, response and `finished_at`. It fires the same status events as a Callback (see [Callbacks as events](callbacks.md)). It throws `RouteConnexRequestException` when the answer has no known status.
+- `$run->updateFromRouteConnex(RouteConnexRunStatus $status, array $data)`: the update itself, from the Run's `data` as the API or a Callback sends it. It returns whether the status changed. A finished status is final, as it is in RouteConnex: once the Run has one, nothing is updated. A different finished status is ignored with a warning in the log, a late unfinished one silently. `finished_at` is set to now when a finished status first arrives, either in an update or in the create answer itself, since the API sends no finish time.
 - `RouteConnexRun::purgePayloads()`: clears `request` and `response` on `succeeded` and `dry-run` Runs that finished more than `runs.purge_after_days` days ago, and sets `purged_at`. `failed`, `errored` and unfinished Runs keep their payloads. Returns the number of Runs purged.
 - A publish-only migration for `route_connex_runs`, under the existing `route-connex-laravel-migrations` tag.
 - The bundled Laravel Boost skill covers reading Runs, refreshing them and scheduling the purge for every Tenant.
@@ -113,7 +117,14 @@ class RouteConnexRun extends \RouteConnex\Laravel\Models\RouteConnexRun
 
 ## Already in the code
 
-[Laravel layer over the SDK](sdk-layer.md) already sends every System call through one protected step (`RouteConnexSystemEndpoint::result()`), which receives the App, the Service, the request data, the Meta and the response, and returns the `RouteConnexResponse`. This feature changes that step to store the Run and return a `RouteConnexRun`.
+Shipped so far:
+
+- the `route_connex_runs` migration (complete, including `purged_at` and the `status` and `finished_at` index), publish-only under `route-connex-laravel-migrations`
+- `RouteConnexRunStatus`, `RouteConnexRun` with `app`, `updateFromRouteConnex()` and `refreshFromRouteConnex()`, and `models.run`
+- `RouteConnexRunRecorder`, which `RouteConnexSystemEndpoint::result()` calls: every System call stores its Run and returns it
+- `RouteConnexRunCreated`, `runs.store_request` and `runs.store_response`
+
+Still to come: `purgePayloads()` and `runs.purge_after_days` (`purged_at` exists but nothing sets it), and the status events (`RouteConnexRunStatusChanged` and the others), so `refreshFromRouteConnex()` fires none yet. See [Callbacks as events](callbacks.md).
 
 ## Open questions
 

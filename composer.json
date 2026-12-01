@@ -21,6 +21,7 @@
         "guzzlehttp/guzzle": "^7.9 || ^8.0",
         "illuminate/database": "^12.0||^13.0",
         "illuminate/http": "^12.0||^13.0",
+        "illuminate/queue": "^12.0||^13.0",
         "illuminate/support": "^12.0||^13.0",
         "route-connex/route-connex-sdk-php": "^1.2"
     },
@@ -78,7 +79,7 @@
             "vendor/bin/phpstan analyse"
         ],
         "test:types": [
-            "vendor/bin/pest --type-coverage --min=100"
+            "vendor/bin/pest --type-coverage --min=100 --memory-limit=512M"
         ],
         "test:unit": [
             "vendor/bin/pest --parallel"
