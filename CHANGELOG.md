@@ -1,22 +1,3 @@
-# feature/run-tracking
-
-- `RouteConnexRun` model on a publish-only `route_connex_runs` migration, set in `models.run`.
-- `RouteConnexRunStatus` enum with `isFinished()`.
-- `$run->app` returns the config or model App that started a Run.
-- Type coverage runs with a 512M memory limit.
-- System calls store a `RouteConnexRun` and return it instead of the response.
-- `RouteConnexRunRecorder` stores Runs on the right connection and can be replaced in the container.
-- `RouteConnexRunCreated` fires once a Run is stored.
-- `runs.store_request` and `runs.store_response` turn off storing either payload.
-- System calls fail before sending unless the App is a config App or the `models.app` class with a key.
-- `RouteConnexRequestException` for answers without a Run ID or with an unknown Run status.
-- Requires `illuminate/queue`.
-- `$run->refreshFromRouteConnex()` updates a Run from RouteConnex with the Run's own App.
-- `$run->updateFromRouteConnex()` updates a Run from RouteConnex's data; a finished status stays final.
-- Boost skill, README and project docs describe Run tracking.
-
----
-
 # v0.1.0-rc
 
 - Docker toolchain for PHP 8.4, driven by `make` targets, so no local PHP is needed.
@@ -60,3 +41,17 @@
 - `RouteConnex::generateCallbackToken()` returns a new 64-character hex Callback token.
 - Requires `illuminate/database`; the skeleton's placeholder migration is removed.
 - Boost skill, README and project docs describe config and model Apps, Callback tokens and MongoDB.
+- `RouteConnexRun` model on a publish-only `route_connex_runs` migration, set in `models.run`.
+- `RouteConnexRunStatus` enum with `isFinished()`.
+- `$run->app` returns the config or model App that started a Run.
+- Type coverage runs with a 512M memory limit.
+- System calls store a `RouteConnexRun` and return it instead of the response.
+- `RouteConnexRunRecorder` stores Runs on the right connection and can be replaced in the container.
+- `RouteConnexRunCreated` fires once a Run is stored.
+- `runs.store_request` and `runs.store_response` turn off storing either payload.
+- System calls fail before sending unless the App is a config App or the `models.app` class with a key.
+- `RouteConnexRequestException` for answers without a Run ID or with an unknown Run status.
+- Requires `illuminate/queue`.
+- `$run->refreshFromRouteConnex()` updates a Run from RouteConnex with the Run's own App.
+- `$run->updateFromRouteConnex()` updates a Run from RouteConnex's data; a finished status stays final.
+- Boost skill, README and project docs describe Run tracking.
