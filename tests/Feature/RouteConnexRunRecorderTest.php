@@ -129,6 +129,17 @@ it('sets app_id for a consumer model set in models.app', function () {
         ->and(runModel()::query()->count())->toBe(1);
 });
 
+it('accepts models.app written with a leading backslash', function () {
+    $app = storedModelApp();
+    config()->set('route-connex-laravel.models.app', '\\'.$app::class);
+    $this->api->queue(FakeApi::token(), FakeApi::run());
+
+    $run = RouteConnex::app($app)->microsoftSharepoint()->files()->post();
+
+    expect($run->app_id)->toBe((string) $app->getKey())
+        ->and($run->fresh()?->app->getRouteConnexKey())->toBe($app->getRouteConnexKey());
+});
+
 it('fires RouteConnexRunCreated once with the stored Run', function () {
     Event::fake([RouteConnexRunCreated::class]);
     $this->api->queue(FakeApi::token(), FakeApi::run());

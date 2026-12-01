@@ -36,9 +36,10 @@ class RouteConnexRunRecorder
         }
 
         $model = config('route-connex-laravel.models.app');
+        $model = is_string($model) ? ltrim($model, '\\') : '';
 
-        if (! is_string($model) || $app::class !== $model) {
-            throw RouteConnexConfigurationException::appNotRunApp($app, is_string($model) ? $model : '');
+        if ($app::class !== $model) {
+            throw RouteConnexConfigurationException::appNotRunApp($app, $model);
         }
 
         $key = $app->getRouteConnexKey();

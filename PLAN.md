@@ -53,11 +53,11 @@ claude --ide --resume b904391f-1524-465a-86b7-0df02ed3d82a
   - **Resume:** `claude --ide --resume fa17d16e-e668-47d2-9398-99a739e22653` (gandalf)
   - **Why:** A specified rule in `checkApp()` with a new exception, then test and doc updates across several files. It builds on Step 5's session in the same recorder.
   - **Prompt:** Implement Step 6 of PLAN.md: Review fix: System calls only from config Apps or the `models.app` class. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review findings 2 and 3 in PLAN.md, and the rule is in Decisions (`checkApp()`). `RouteConnexRunRecorder::checkApp()` runs before every System call, and `$run->app` finds model Apps through `models.app`. Read them, `RouteConnexConfigurationException`, and the tests that make System calls with model or plain Apps (`tests/Feature/RouteConnexRunRecorderTest.php`, and any other the suite turns up) first. Use the `package-testing` and `package-generate-skill` skills. Never name consumer apps or private RouteConnex repos in the docs. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. Update the existing `CHANGELOG.md` item about Apps without a key instead of adding one. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start the review.
-- [ ] **7. Review fix: `models.app` with a leading backslash**
+- [x] **7. Review fix: `models.app` with a leading backslash**
   - **Model:** `sonnet`
   - **Effort:** `low`
   - **Session:** `same` (the second review's session, which found it)
-  - **Resume:** –
+  - **Resume:** `claude --ide --resume a421acdc-618f-4ed8-a311-efc1a5930eca` (gandalf)
   - **Why:** A one-line change in `checkApp()` with a test. The second review's session already holds the context.
   - **Prompt:** Implement Step 7 of PLAN.md: Review fix: `models.app` with a leading backslash. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review finding 7 in PLAN.md. Step 6 made `RouteConnexRunRecorder::checkApp()` (`src/Runs/`) compare the App's class with `models.app` exactly. Read it and `tests/Feature/RouteConnexRunRecorderTest.php` first. Use the `package-testing` skill. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. This fixes an unreleased item, so `CHANGELOG.md` gets no new item. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start Step 8.
 - [ ] **8. Review fix: own App models in the Boost skill and README, and concurrent Run updates for #9**
@@ -286,12 +286,12 @@ Review findings 2 and 3. The rule is in Decisions (`checkApp()`, added in review
 
 ### Step 7: Review fix: `models.app` with a leading backslash
 
-**Status:** todo
+**Status:** done
 
 Review finding 7: `checkApp()` refuses every model App when `models.app` is a class string with a leading backslash.
 
-- [ ] `src/Runs/RouteConnexRunRecorder.php`: `checkApp()` compares `$app::class` with `models.app` without its leading backslash (`ltrim($model, '\\')`), and the exception names the class without it
-- [ ] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`), on every database: with `models.app` set to `'\\'.` the configured class, a System call from a saved instance stores `app_id`, and `$run->fresh()->app` finds the App
+- [x] `src/Runs/RouteConnexRunRecorder.php`: `checkApp()` compares `$app::class` with `models.app` without its leading backslash (`ltrim($model, '\\')`), and the exception names the class without it
+- [x] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`), on every database: with `models.app` set to `'\\'.` the configured class, a System call from a saved instance stores `app_id`, and `$run->fresh()->app` finds the App
 
 **Validate:** `make test`, `make test-all`
 **Commit:** `Accept models.app with a leading backslash in System calls`
