@@ -75,11 +75,14 @@ class RouteConnexRunRecorder
      */
     protected function attributes(RouteConnexAppContract $app, string $service, array $request, array $meta, RouteConnexResponse $response, array $data): array
     {
+        $status = $this->status($response, $data);
+
         return array_merge($this->appAttributes($app), [
             'run_id' => $this->runId($response, $data),
             'service' => $service,
             'type' => $this->type($data),
-            'status' => $this->status($response, $data),
+            'status' => $status,
+            'finished_at' => $status->isFinished() ? now() : null,
             'meta' => $meta,
             'request' => config('route-connex-laravel.runs.store_request', true) ? $request : null,
             'response' => config('route-connex-laravel.runs.store_response', true) ? $data : null,

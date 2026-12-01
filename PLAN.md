@@ -39,11 +39,11 @@ claude --ide --resume b904391f-1524-465a-86b7-0df02ed3d82a
   - **Resume:** `claude --ide --resume 879cc49a-e2fa-4398-ab5b-d8a27fedba8f` (gandalf)
   - **Why:** Documentation that must match the code exactly. A fresh session reads the code as it is instead of remembering what was intended.
   - **Prompt:** Implement Step 4 of PLAN.md: Boost skill, README and project docs. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. Steps 1–3 added the `route_connex_runs` migration, `RouteConnexRunStatus`, the `RouteConnexRun` model (`app`, `updateFromRouteConnex()`, `refreshFromRouteConnex()`), `RouteConnexRunRecorder`, `RouteConnexRunCreated`, `models.run` and `runs.store_request`/`runs.store_response`, and the System endpoints now return the stored Run. Read them in `src/`, `config/`, `database/` and the tests before writing anything, and document what the code does. Use the `package-generate-skill` skill for the Boost skill. Never name consumer apps or private RouteConnex repos in the docs. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. Add the step's items to `CHANGELOG.md` under `# feature/run-tracking`. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start the review.
-- [ ] **5. Review fix: `finished_at` for a Run created finished**
+- [x] **5. Review fix: `finished_at` for a Run created finished**
   - **Model:** `sonnet`
   - **Effort:** `low`
   - **Session:** `new`
-  - **Resume:** –
+  - **Resume:** `claude --ide --resume fa17d16e-e668-47d2-9398-99a739e22653` (gandalf)
   - **Why:** A small, fully specified change in one recorder step, with a test. Step 4's session was about docs, so a fresh one is cleaner.
   - **Prompt:** Implement Step 5 of PLAN.md: Review fix: `finished_at` for a Run created finished. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review finding 1 in PLAN.md. Steps 1–4 added `RouteConnexRunRecorder` (`src/Runs/`), whose `attributes()` builds the stored columns, and `RouteConnexRun::updateFromRouteConnex()`, which ignores every update once the status is finished. Read them and `tests/Feature/RouteConnexRunRecorderTest.php` first. Use the `package-testing` skill. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. This fixes an unreleased item, so `CHANGELOG.md` gets no new item. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start Step 6.
 - [ ] **6. Review fix: System calls only from config Apps or the `models.app` class**
@@ -238,13 +238,13 @@ State found during planning:
 
 ### Step 5: Review fix: `finished_at` for a Run created finished
 
-**Status:** todo
+**Status:** done
 
 Review finding 1: a create answer that is already finished stores `finished_at = null`, and `updateFromRouteConnex()` never sets it later.
 
-- [ ] `src/Runs/RouteConnexRunRecorder.php`: `attributes()` stores `finished_at = now()` when the stored status is finished, `null` otherwise
-- [ ] `docs/features/run-tracking.md`: `finished_at` is also set when the create answer is already finished
-- [ ] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`), on every database: a create answer with each finished status stores `finished_at` (with a frozen time), and an unfinished or missing status leaves it `null`
+- [x] `src/Runs/RouteConnexRunRecorder.php`: `attributes()` stores `finished_at = now()` when the stored status is finished, `null` otherwise
+- [x] `docs/features/run-tracking.md`: `finished_at` is also set when the create answer is already finished
+- [x] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`), on every database: a create answer with each finished status stores `finished_at` (with a frozen time), and an unfinished or missing status leaves it `null`
 
 **Validate:** `make test`, `make test-all`
 **Commit:** `Set finished_at on Runs the API reports finished when they are created`

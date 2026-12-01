@@ -83,6 +83,22 @@ it('stores created and no type when the answer has neither', function () {
         ->and($run->meta)->toBe([]);
 });
 
+it('stores finished_at when the create answer is already finished', function (string $status) {
+    $this->freezeSecond();
+    $this->api->queue(FakeApi::token(), FakeApi::json(['data' => ['id' => 'run-1', 'status' => ['id' => $status]]]));
+
+    $run = RouteConnex::hpeContentManager()->records()->post()->fresh();
+
+    expect($run->finished_at?->equalTo(now()))->toBeTrue();
+})->with(['succeeded', 'dry-run', 'failed', 'errored']);
+
+it('leaves finished_at empty when the create answer is unfinished or has no status', function (?string $status) {
+    $data = ['id' => 'run-1'] + ($status === null ? [] : ['status' => ['id' => $status]]);
+    $this->api->queue(FakeApi::token(), FakeApi::json(['data' => $data]));
+
+    expect(RouteConnex::hpeContentManager()->records()->post()->fresh()->finished_at)->toBeNull();
+})->with(['created', 'queued', 'running', null]);
+
 it('stores a numeric Run ID as a string', function () {
     $this->api->queue(FakeApi::token(), FakeApi::json(['data' => ['id' => 123]]));
 
