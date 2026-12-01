@@ -1,6 +1,6 @@
 # `RouteConnexRun` tracking
 
-**Status:** in progress
+**Status:** in review
 **Branch:** `feature/run-tracking` → **Target:** `release/0.x`
 **Planned on:** `gandalf`
 **Planning session:**
@@ -378,3 +378,17 @@ Reviewed on `gandalf` in `claude --ide --resume a421acdc-618f-4ed8-a311-efc1a593
 9. **Nit, no change suggested: a hand-built `RouteConnexConfigApp`.** `RouteConnexConfigApp::fromConfig()` is public, and `checkApp()` lets every config App through. One built with a name that isn't in config, or with other Credentials than config, stores `app_name`, and `$run->app` then throws `unknownApp()` or returns the configured App instead. Building config Apps by hand isn't documented, so this is only worth knowing for #9.
 
 **Outcome (the user asked to "fix what needs fixing"; the reviewer chose which):** finding 5 → Step 8. Finding 6 → option b, an open question in `callbacks.md` in Step 8 (see the step for why). Finding 7 → Step 7. Findings 8 and 9 → no change.
+
+### Third review (after Steps 7 and 8)
+
+Reviewed on `gandalf` in `claude --ide --resume a421acdc-618f-4ed8-a311-efc1a5930eca`, against the code on `feature/run-tracking` (`0e8b40c`).
+
+**Validation:** all green. `make test`: lint, PHPStan, type coverage 100%, 256 passed and 1 skipped. `make test-all`: SQLite, MySQL and PostgreSQL 256 passed and 1 skipped, MongoDB 257 passed.
+
+**Checked and fine:**
+
+- Step 7: `checkApp()` strips the leading backslash from `models.app` before the exact class comparison, and a non-string `models.app` still refuses every model App. The new test (a saved `models.app` instance with `'\\'.` its class) stores `app_id`, and `$run->app` finds the App on every database.
+- Step 8: the Boost skill's step 7 says System calls need a config App or a saved instance of exactly `models.app`, and tells the reader to set `Integration::class` in `models.app` after the example. The README's App models section says the same. `callbacks.md` holds the concurrent update question for #9. Findings 5 to 7 are resolved, and findings 8 and 9 need no change.
+- `CHANGELOG.md` got no new item, as both steps planned, and `version` is `feature/run-tracking`. Every acceptance criterion is met.
+
+**Findings:** none.
