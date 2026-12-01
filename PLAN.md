@@ -60,11 +60,11 @@ claude --ide --resume b904391f-1524-465a-86b7-0df02ed3d82a
   - **Resume:** `claude --ide --resume a421acdc-618f-4ed8-a311-efc1a5930eca` (gandalf)
   - **Why:** A one-line change in `checkApp()` with a test. The second review's session already holds the context.
   - **Prompt:** Implement Step 7 of PLAN.md: Review fix: `models.app` with a leading backslash. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review finding 7 in PLAN.md. Step 6 made `RouteConnexRunRecorder::checkApp()` (`src/Runs/`) compare the App's class with `models.app` exactly. Read it and `tests/Feature/RouteConnexRunRecorderTest.php` first. Use the `package-testing` skill. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. This fixes an unreleased item, so `CHANGELOG.md` gets no new item. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start Step 8.
-- [ ] **8. Review fix: own App models in the Boost skill and README, and concurrent Run updates for #9**
+- [x] **8. Review fix: own App models in the Boost skill and README, and concurrent Run updates for #9**
   - **Model:** `sonnet`
   - **Effort:** `low`
   - **Session:** `same`
-  - **Resume:** –
+  - **Resume:** `claude --ide --resume a421acdc-618f-4ed8-a311-efc1a5930eca` (gandalf)
   - **Why:** Small, fully specified doc edits that must match the code of Steps 6 and 7, which that session just read.
   - **Prompt:** Implement Step 8 of PLAN.md: Review fix: own App models in the Boost skill and README, and concurrent Run updates for #9. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problems are Review findings 5 and 6 in PLAN.md. Step 6 made System calls refuse any App that isn't a config App or exactly the `models.app` class, and `RouteConnexRun::updateFromRouteConnex()` checks the status of the model as loaded. Read `RouteConnexRunRecorder::checkApp()`, `RouteConnexRun::updateFromRouteConnex()`, the Boost skill's step 7, the README's App models section and `docs/features/callbacks.md` first. Use the `package-generate-skill` skill. Never name consumer apps or private RouteConnex repos in the docs. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. The existing `CHANGELOG.md` item about the docs covers it, so add no item. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start the review.
 
@@ -298,13 +298,13 @@ Review finding 7: `checkApp()` refuses every model App when `models.app` is a cl
 
 ### Step 8: Review fix: own App models in the Boost skill and README, and concurrent Run updates for #9
 
-**Status:** todo
+**Status:** done
 
 Review findings 5 and 6. Finding 6 gets no code change in this task (option b, chosen by the reviewer after the user asked to "fix what needs fixing"). `Model::save()` doesn't say whether a row was updated, so a conditional save would mean bypassing or copying Eloquent's `performUpdate()`, which differs between Laravel 12 and 13 and on MongoDB. The race only becomes routine with #9's Callbacks, so #9 designs the fix.
 
-- [ ] `resources/boost/skills/route-connex-laravel-development/SKILL.md` (with the `package-generate-skill` skill), step 7: `RouteConnex::app()` takes any implementation, but System calls need a config App or exactly the `models.app` class, saved; other calls work with any App. Next to the `Integration` example, set `Integration::class` in `models.app`
-- [ ] `README.md`, App models: the sentence about `models.app` says System calls throw `RouteConnexConfigurationException` for a model App whose class isn't exactly `models.app`, since its Runs find the App through it
-- [ ] `docs/features/callbacks.md`, Open questions: `updateFromRouteConnex()` decides from the status the model was loaded with, so two concurrent updates (a Callback and a refresh, or two Callbacks) can write an unfinished status over a finished one and fire the finished events twice. #9 picks the fix, e.g. an update conditional on the stored status still being unfinished
+- [x] `resources/boost/skills/route-connex-laravel-development/SKILL.md` (with the `package-generate-skill` skill), step 7: `RouteConnex::app()` takes any implementation, but System calls need a config App or exactly the `models.app` class, saved; other calls work with any App. Next to the `Integration` example, set `Integration::class` in `models.app`
+- [x] `README.md`, App models: the sentence about `models.app` says System calls throw `RouteConnexConfigurationException` for a model App whose class isn't exactly `models.app`, since its Runs find the App through it
+- [x] `docs/features/callbacks.md`, Open questions: `updateFromRouteConnex()` decides from the status the model was loaded with, so two concurrent updates (a Callback and a refresh, or two Callbacks) can write an unfinished status over a finished one and fire the finished events twice. #9 picks the fix, e.g. an update conditional on the stored status still being unfinished
 
 **Validate:** `make test`
 **Commit:** `Document models.app for own App models and the concurrent Run update question`

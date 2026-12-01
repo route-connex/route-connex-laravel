@@ -199,7 +199,7 @@ To silence them all in the app's `bootstrap/app.php`:
 
 ### 7. Use Apps stored in the database (multi-tenant apps)
 
-`RouteConnex::app()` also takes any `RouteConnex\Laravel\Contracts\RouteConnexAppContract`: a model, an unsaved model or any object that implements it. The package doesn't find Tenants or resolve Apps; load the model (from the Tenant's database, say) and pass it in:
+`RouteConnex::app()` also takes any `RouteConnex\Laravel\Contracts\RouteConnexAppContract`: a model, an unsaved model or any object that implements it. Calls that create no Run (`about`, `test-auth`, `run/{id}`) work with any of them, but System calls need a config App or a saved instance of exactly the `models.app` class, so set your own model in `models.app` (see below). The package doesn't find Tenants or resolve Apps; load the model (from the Tenant's database, say) and pass it in:
 
 ```php
 RouteConnex::app($app)->microsoftSharepoint()->files()->post($body, meta: [...]);
@@ -243,6 +243,8 @@ class Integration extends Model implements RouteConnexAppContract
 
 RouteConnex::app($integration)->hpeContentManager()->records()->get();
 ```
+
+Set `Integration::class` in `models.app` (`config/route-connex-laravel.php`), or the System call above throws `RouteConnexConfigurationException`.
 
 The contract's methods are `getRouteConnexKey()` (`string|int|null`, `null` while unsaved), `getRouteConnexClientId()`, `getRouteConnexClientSecret()`, `getRouteConnexCallbackToken()` and `getRouteConnexBaseUrl()`, all nullable strings. A `null` or empty client ID or secret throws `RouteConnexConfigurationException`, naming the class and key. An App's own base URL wins over the global `base_url`.
 

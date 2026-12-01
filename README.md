@@ -173,7 +173,7 @@ class Integration extends Model implements RouteConnexAppContract
 RouteConnex::app($integration)->hpeContentManager()->records()->get();
 ```
 
-Set your model (or a `RouteConnexApp` subclass) in `models.app`, so the package can find it again later. The contract's `getRouteConnexKey()` is the App's key (`null` while unsaved), and `getRouteConnexBaseUrl()` overrides the global `base_url` when it isn't empty. An empty client ID or secret throws `RouteConnexConfigurationException`, naming the class and key.
+Set your model (or a `RouteConnexApp` subclass) in `models.app`, so the package can find it again later: a System call (`files()`, `driveColumns()`, `records()`) throws `RouteConnexConfigurationException` for a model App whose class isn't exactly `models.app`, because its Run finds the App through it. Other calls work with any App. The contract's `getRouteConnexKey()` is the App's key (`null` while unsaved), and `getRouteConnexBaseUrl()` overrides the global `base_url` when it isn't empty. An empty client ID or secret throws `RouteConnexConfigurationException`, naming the class and key.
 
 SDK clients are shared per class, key and Credentials. Tenants with the same IDs and different Credentials never share a client, and a changed secret takes effect on the next call.
 

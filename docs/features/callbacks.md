@@ -130,7 +130,7 @@ The Callback RouteConnex sends, configured for the App in RouteConnex (the [call
 
 ## Open questions
 
-None at the moment.
+- `RouteConnexRun::updateFromRouteConnex()` decides from the status the model was loaded with, so two concurrent updates (a Callback and a refresh, or two Callbacks) can write an unfinished status over a finished one and fire the finished events twice. The fix is to be picked here, e.g. an update conditional on the stored status still being unfinished.
 
 ## Related
 
