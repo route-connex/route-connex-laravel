@@ -46,11 +46,11 @@ claude --ide --resume b904391f-1524-465a-86b7-0df02ed3d82a
   - **Resume:** `claude --ide --resume fa17d16e-e668-47d2-9398-99a739e22653` (gandalf)
   - **Why:** A small, fully specified change in one recorder step, with a test. Step 4's session was about docs, so a fresh one is cleaner.
   - **Prompt:** Implement Step 5 of PLAN.md: Review fix: `finished_at` for a Run created finished. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review finding 1 in PLAN.md. Steps 1–4 added `RouteConnexRunRecorder` (`src/Runs/`), whose `attributes()` builds the stored columns, and `RouteConnexRun::updateFromRouteConnex()`, which ignores every update once the status is finished. Read them and `tests/Feature/RouteConnexRunRecorderTest.php` first. Use the `package-testing` skill. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. This fixes an unreleased item, so `CHANGELOG.md` gets no new item. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start Step 6.
-- [ ] **6. Review fix: System calls only from config Apps or the `models.app` class**
+- [x] **6. Review fix: System calls only from config Apps or the `models.app` class**
   - **Model:** `sonnet`
   - **Effort:** `medium`
   - **Session:** `same`
-  - **Resume:** –
+  - **Resume:** `claude --ide --resume fa17d16e-e668-47d2-9398-99a739e22653` (gandalf)
   - **Why:** A specified rule in `checkApp()` with a new exception, then test and doc updates across several files. It builds on Step 5's session in the same recorder.
   - **Prompt:** Implement Step 6 of PLAN.md: Review fix: System calls only from config Apps or the `models.app` class. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review findings 2 and 3 in PLAN.md, and the rule is in Decisions (`checkApp()`). `RouteConnexRunRecorder::checkApp()` runs before every System call, and `$run->app` finds model Apps through `models.app`. Read them, `RouteConnexConfigurationException`, and the tests that make System calls with model or plain Apps (`tests/Feature/RouteConnexRunRecorderTest.php`, and any other the suite turns up) first. Use the `package-testing` and `package-generate-skill` skills. Never name consumer apps or private RouteConnex repos in the docs. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. Update the existing `CHANGELOG.md` item about Apps without a key instead of adding one. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start the review.
 
@@ -251,21 +251,21 @@ Review finding 1: a create answer that is already finished stores `finished_at =
 
 ### Step 6: Review fix: System calls only from config Apps or the `models.app` class
 
-**Status:** todo
+**Status:** done
 
 Review findings 2 and 3. The rule is in Decisions (`checkApp()`, added in review).
 
-- [ ] `src/Exceptions/RouteConnexConfigurationException.php`: a named constructor (e.g. `appNotRunApp()`) naming the App's class and the `models.app` class, saying to set the model in `models.app` before calling a System Service
-- [ ] `src/Runs/RouteConnexRunRecorder.php`: `checkApp()` throws it for an App that isn't a `RouteConnexConfigApp` and whose class isn't exactly `models.app`, before the key check
-- [ ] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`, and any other test the new rule breaks):
+- [x] `src/Exceptions/RouteConnexConfigurationException.php`: a named constructor (e.g. `appNotRunApp()`) naming the App's class and the `models.app` class, saying to set the model in `models.app` before calling a System Service
+- [x] `src/Runs/RouteConnexRunRecorder.php`: `checkApp()` throws it for an App that isn't a `RouteConnexConfigApp` and whose class isn't exactly `models.app`, before the key check
+- [x] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`, and any other test the new rule breaks):
   - a plain App, a model that isn't `models.app`, and a subclass of `models.app` are refused before any request is sent, and nothing is stored
   - a consumer model set in `models.app` stores `app_id` (the old "any App with a key" test, reworked)
   - `test-auth` still works with a plain App and with a model outside `models.app`
   - "stores the Run of a model App on that App's connection" sets `models.app` to `TenantRouteConnexApp`, and checks that `$run->app` finds it
-- [ ] Docs:
+- [x] Docs:
   - README and the Boost skill: System calls need a config App or the `models.app` class; the exceptions tables; set a Tenant's connection on the App model class (a `$connection` or `getConnectionName()`), not with `->on()` on an instance, so `$run->app` finds it (Review finding 3)
   - `docs/features/run-tracking.md` (the `checkApp()` bullet), `docs/features/apps.md` (`RouteConnex::app()` takes any contract, but System calls need a config App or `models.app`) and `docs/features/sdk-layer.md` (the configuration exception's cases)
-- [ ] `CHANGELOG.md`: update the item "System calls fail before sending when a model App has no key." to cover Apps outside `models.app`, instead of adding one
+- [x] `CHANGELOG.md`: update the item "System calls fail before sending when a model App has no key." to cover Apps outside `models.app`, instead of adding one
 
 **Validate:** `make test`, `make test-all`
 **Commit:** `Refuse System calls from Apps that Runs can't find again`

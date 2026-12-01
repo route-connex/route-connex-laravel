@@ -31,7 +31,7 @@ abstract class RouteConnexSystemEndpoint extends RouteConnexEndpoint
      * @param  array<string, mixed>  $meta
      *
      * @throws InvalidArgumentException When the Meta can't be encoded as JSON
-     * @throws RouteConnexConfigurationException When the App has no key
+     * @throws RouteConnexConfigurationException When the App is not a config App or the `models.app` class, or has no key
      * @throws RouteConnexRequestException When the answer has no Run ID or an unknown status
      */
     protected function call(HttpMethod $method, array $query, array $body, array $headers, array $meta): RouteConnexRun

@@ -116,7 +116,9 @@ it('sets app_id for a model App', function () {
         ->and($run->fresh()?->app->getRouteConnexKey())->toBe($app->getRouteConnexKey());
 });
 
-it('sets app_id for any App with a key', function (RouteConnexAppContract $app) {
+it('sets app_id for a consumer model set in models.app', function () {
+    config()->set('route-connex-laravel.models.app', IntegrationApp::class);
+    $app = (new IntegrationApp)->forceFill(['id' => 5, 'client_id' => 'id', 'client_secret' => 'secret']);
     $this->api->queue(FakeApi::token(), FakeApi::run());
 
     $run = RouteConnex::app($app)->microsoftSharepoint()->files()->post();
@@ -125,10 +127,7 @@ it('sets app_id for any App with a key', function (RouteConnexAppContract $app) 
         ->and($run->app_id)->toBe('5')
         ->and($run->getConnection()->getName())->toBe(DB::getDefaultConnection())
         ->and(runModel()::query()->count())->toBe(1);
-})->with([
-    'a consumer model with the trait' => fn () => (new IntegrationApp)->forceFill(['id' => 5, 'client_id' => 'id', 'client_secret' => 'secret']),
-    'an App that isn\'t a model' => fn () => new PlainApp('id', 'secret', key: 5),
-]);
+});
 
 it('fires RouteConnexRunCreated once with the stored Run', function () {
     Event::fake([RouteConnexRunCreated::class]);
@@ -186,7 +185,22 @@ it('stores nothing when the API answers with an error', function () {
         ->and(runModel()::query()->count())->toBe(0);
 });
 
+it('refuses an App that is not the models.app class before sending anything', function (RouteConnexAppContract $app) {
+    $model = config('route-connex-laravel.models.app');
+
+    expect(fn () => RouteConnex::app($app)->microsoftSharepoint()->files()->post())
+        ->toThrow(RouteConnexConfigurationException::class, 'RouteConnex App ['.$app::class."] is not the [models.app] class [{$model}], so its Runs can't be found again. Set its class in [route-connex-laravel.models.app] before calling a System Service.")
+        ->and($this->api->requests())->toBe([])
+        ->and(runModel()::query()->count())->toBe(0);
+})->with([
+    'a plain App' => fn () => new PlainApp('id', 'secret', key: 5),
+    'a model that is not models.app' => fn () => (new IntegrationApp)->forceFill(['id' => 5, 'client_id' => 'id', 'client_secret' => 'secret']),
+    'a subclass of models.app' => fn () => (new class extends RouteConnexApp {})->forceFill(['id' => 5, 'client_id' => 'id', 'client_secret' => 'secret']),
+]);
+
 it('refuses an App without a key before sending anything', function (RouteConnexAppContract $app) {
+    config()->set('route-connex-laravel.models.app', $app::class);
+
     expect(fn () => RouteConnex::app($app)->microsoftSharepoint()->files()->post())
         ->toThrow(RouteConnexConfigurationException::class, 'RouteConnex App ['.$app::class.'] has no key, so its Runs can\'t be stored. Save it before calling a System Service.')
         ->and($this->api->requests())->toBe([])
@@ -204,10 +218,19 @@ it('still calls Services that create no Run with an App without a key', function
     expect($response->json('data.status'))->toBe('ok');
 });
 
+it('still calls Services that create no Run with a model outside models.app', function () {
+    $this->api->queue(FakeApi::token(), FakeApi::json(['data' => ['status' => 'ok']]));
+
+    $app = (new IntegrationApp)->forceFill(['id' => 5, 'client_id' => 'id', 'client_secret' => 'secret']);
+
+    expect(RouteConnex::app($app)->routeConnex()->testAuth()->get()->json('data.status'))->toBe('ok');
+});
+
 it('stores the Run of a model App on that App\'s connection', function () {
     migrateTenantConnection();
     // A Run model without a connection of its own (not the MongoDB fixture).
     config()->set('route-connex-laravel.models.run', RouteConnexRun::class);
+    config()->set('route-connex-laravel.models.app', TenantRouteConnexApp::class);
 
     $app = TenantRouteConnexApp::create(['name' => 'Tenant', 'client_id' => 'tenant-id', 'client_secret' => 'tenant-secret']);
     $this->api->queue(FakeApi::token(), FakeApi::run());
@@ -215,7 +238,8 @@ it('stores the Run of a model App on that App\'s connection', function () {
     $run = RouteConnex::app($app)->microsoftSharepoint()->files()->post();
 
     expect($run->getConnectionName())->toBe('tenant')
-        ->and(DB::connection('tenant')->table('route_connex_runs')->count())->toBe(1);
+        ->and(DB::connection('tenant')->table('route_connex_runs')->count())->toBe(1)
+        ->and($run->fresh()?->app)->toBeInstanceOf(TenantRouteConnexApp::class);
 });
 
 it('stores a config App\'s Run on the default connection', function () {

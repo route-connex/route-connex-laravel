@@ -47,6 +47,15 @@ class RouteConnexConfigurationException extends RouteConnexException
     }
 
     /**
+     * An App that `models.app` can't find again calling a System Service: the
+     * Run's `$run->app` would resolve another App, so the request isn't sent.
+     */
+    public static function appNotRunApp(RouteConnexAppContract $app, string $model): self
+    {
+        return new self('RouteConnex App ['.$app::class."] is not the [models.app] class [{$model}], so its Runs can't be found again. Set its class in [route-connex-laravel.models.app] before calling a System Service.");
+    }
+
+    /**
      * A Run saved with both `app_name` and `app_id`, or with neither.
      */
     public static function invalidRunApp(): self

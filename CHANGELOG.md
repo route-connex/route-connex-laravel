@@ -8,7 +8,7 @@
 - `RouteConnexRunRecorder` stores Runs on the right connection and can be replaced in the container.
 - `RouteConnexRunCreated` fires once a Run is stored.
 - `runs.store_request` and `runs.store_response` turn off storing either payload.
-- System calls fail before sending when a model App has no key.
+- System calls fail before sending unless the App is a config App or the `models.app` class with a key.
 - `RouteConnexRequestException` for answers without a Run ID or with an unknown Run status.
 - Requires `illuminate/queue`.
 - `$run->refreshFromRouteConnex()` updates a Run from RouteConnex with the Run's own App.

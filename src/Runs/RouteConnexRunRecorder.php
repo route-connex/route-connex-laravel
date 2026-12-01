@@ -24,7 +24,8 @@ class RouteConnexRunRecorder
 {
     /**
      * Make sure a Run of this App can be stored, before the request is sent:
-     * a config App always can, any other App needs a key.
+     * a config App always can, any other App must be an instance of exactly
+     * the `models.app` class (so `$run->app` finds it again) and have a key.
      *
      * @throws RouteConnexConfigurationException
      */
@@ -32,6 +33,12 @@ class RouteConnexRunRecorder
     {
         if ($app instanceof RouteConnexConfigApp) {
             return;
+        }
+
+        $model = config('route-connex-laravel.models.app');
+
+        if (! is_string($model) || $app::class !== $model) {
+            throw RouteConnexConfigurationException::appNotRunApp($app, is_string($model) ? $model : '');
         }
 
         $key = $app->getRouteConnexKey();

@@ -138,7 +138,7 @@ $run->status->isFinished();     // true for succeeded, dry-run, failed and error
 - `refreshFromRouteConnex()` throws `RouteConnexRequestException` when the answer has no known status. A finished status is final: a finished Run isn't updated again.
 - `$run->updateFromRouteConnex(RouteConnexRunStatus $status, array $data)` updates a Run from the Run's `data` as the API sends it, and returns whether the status changed. Prefer `refreshFromRouteConnex()`.
 - `RouteConnexRunCreated` (`RouteConnex\Laravel\Events`, `$event->run`) fires once a Run is stored. Listeners can be queued; the Run is restored by key. There are no events for later status changes yet.
-- No Run is stored when the call fails. An answer with no Run ID or an unknown status throws `RouteConnexRequestException`. A model App with no key throws `RouteConnexConfigurationException` before anything is sent.
+- No Run is stored when the call fails. An answer with no Run ID or an unknown status throws `RouteConnexRequestException`. System calls need a config App or an instance of exactly the `models.app` class with a key, or `RouteConnexConfigurationException` is thrown before anything is sent. Set a Tenant's connection on the App model class (`$connection` or `getConnectionName()`), not with `->on()` on an instance.
 - `run()->_id_($id)->get()` creates no Run.
 
 Config in `config/route-connex-laravel.php`:
@@ -173,7 +173,7 @@ Every exception extends `RouteConnex\Laravel\Exceptions\RouteConnexException` (a
 
 | Exception                            | When                                                                                                          |
 |--------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| `RouteConnexConfigurationException`  | no default App, an unknown App name, an empty client ID or secret, a model App with no key before a System call, or a Run whose model App is gone |
+| `RouteConnexConfigurationException`  | no default App, an unknown App name, an empty client ID or secret, an App outside `models.app` or with no key before a System call, or a Run whose model App is gone |
 | `RouteConnexAuthenticationException` | the token request failed or issued no usable token; `response()` is the `RouteConnexResponse` or `null` |
 | `RouteConnexConnectionException`     | the API couldn't be reached, or a request failed without a 4xx or 5xx answer                                  |
 | `RouteConnexRequestException`        | the API answered a call with 4xx or 5xx, including 401 and 403, or a System call's answer has no Run ID or an unknown status; `response()` has the API's answer |
