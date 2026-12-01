@@ -39,6 +39,20 @@ claude --ide --resume b904391f-1524-465a-86b7-0df02ed3d82a
   - **Resume:** `claude --ide --resume 879cc49a-e2fa-4398-ab5b-d8a27fedba8f` (gandalf)
   - **Why:** Documentation that must match the code exactly. A fresh session reads the code as it is instead of remembering what was intended.
   - **Prompt:** Implement Step 4 of PLAN.md: Boost skill, README and project docs. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. Steps 1–3 added the `route_connex_runs` migration, `RouteConnexRunStatus`, the `RouteConnexRun` model (`app`, `updateFromRouteConnex()`, `refreshFromRouteConnex()`), `RouteConnexRunRecorder`, `RouteConnexRunCreated`, `models.run` and `runs.store_request`/`runs.store_response`, and the System endpoints now return the stored Run. Read them in `src/`, `config/`, `database/` and the tests before writing anything, and document what the code does. Use the `package-generate-skill` skill for the Boost skill. Never name consumer apps or private RouteConnex repos in the docs. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. Add the step's items to `CHANGELOG.md` under `# feature/run-tracking`. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start the review.
+- [ ] **5. Review fix: `finished_at` for a Run created finished**
+  - **Model:** `sonnet`
+  - **Effort:** `low`
+  - **Session:** `new`
+  - **Resume:** –
+  - **Why:** A small, fully specified change in one recorder step, with a test. Step 4's session was about docs, so a fresh one is cleaner.
+  - **Prompt:** Implement Step 5 of PLAN.md: Review fix: `finished_at` for a Run created finished. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review finding 1 in PLAN.md. Steps 1–4 added `RouteConnexRunRecorder` (`src/Runs/`), whose `attributes()` builds the stored columns, and `RouteConnexRun::updateFromRouteConnex()`, which ignores every update once the status is finished. Read them and `tests/Feature/RouteConnexRunRecorderTest.php` first. Use the `package-testing` skill. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. This fixes an unreleased item, so `CHANGELOG.md` gets no new item. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start Step 6.
+- [ ] **6. Review fix: System calls only from config Apps or the `models.app` class**
+  - **Model:** `sonnet`
+  - **Effort:** `medium`
+  - **Session:** `same`
+  - **Resume:** –
+  - **Why:** A specified rule in `checkApp()` with a new exception, then test and doc updates across several files. It builds on Step 5's session in the same recorder.
+  - **Prompt:** Implement Step 6 of PLAN.md: Review fix: System calls only from config Apps or the `models.app` class. Follow AGENTS.md (Task Plan Workflow) and the step's section in PLAN.md. The problem is Review findings 2 and 3 in PLAN.md, and the rule is in Decisions (`checkApp()`). `RouteConnexRunRecorder::checkApp()` runs before every System call, and `$run->app` finds model Apps through `models.app`. Read them, `RouteConnexConfigurationException`, and the tests that make System calls with model or plain Apps (`tests/Feature/RouteConnexRunRecorderTest.php`, and any other the suite turns up) first. Use the `package-testing` and `package-generate-skill` skills. Never name consumer apps or private RouteConnex repos in the docs. Tick the step's boxes as you go, update the plan if the implementation differs from it, and ask before any unplanned change. Before changing any code, fill this entry's Resume item with `claude --ide --resume <this session's ID>` followed by this computer's hostname in parentheses. Update the existing `CHANGELOG.md` item about Apps without a key instead of adding one. Run its Validate commands, set this entry's Done to [x], then stop and give a suggested commit message. Don't start the review.
 
 ## Context
 
@@ -80,6 +94,7 @@ State found during planning:
   - The string `app_id` has to find integer keys on PostgreSQL and ObjectId keys on MongoDB. The tests cover both.
 - **`RouteConnexRunRecorder`** (`RouteConnex\Laravel\Runs`, next to the future `Callbacks\` and `Tenancy\` namespaces) stores the Run after the API call. It's resolved from the container on every call (`app(RouteConnexRunRecorder::class)`), so binding a subclass replaces it, as with `RouteConnexClientFactory`. It needs no explicit binding. Its public methods:
   - `checkApp(RouteConnexAppContract $app): void`: throws `RouteConnexConfigurationException` (new named constructor, e.g. `appWithoutKey()`, naming the class) when the App isn't a config App and its key is `null` or empty. `RouteConnexSystemEndpoint::call()` calls it **before** sending the request, so no Run is started in RouteConnex that can't be tracked (user's choice). Calls that create no Run (`about`, `test-auth`, `run/{id}`) still work with unsaved Apps.
+  - **Added in review (Step 6, user's choice):** `checkApp()` also refuses an App that isn't a config App and isn't exactly the `models.app` class, with a new `RouteConnexConfigurationException` named constructor naming the App's class and `models.app`. Otherwise `$run->app` (`models.app::find($app_id)`) could return another App with the same key, and `refreshFromRouteConnex()` would use its Credentials (Review finding 2). The match is on the exact class, not `instanceof`: a subclass can change the table or the connection, so `models.app::find()` wouldn't look where it is. Plain objects and other models can still make every call that creates no Run.
   - `record(RouteConnexAppContract $app, string $service, array $request, array $meta, RouteConnexResponse $response): RouteConnexRun`, in small `protected` steps that a subclass can override one at a time, for example to fill extra columns: read `data`, the Run ID, the status and the type; build the attributes; pick the connection; save; fire `RouteConnexRunCreated`.
 - **What `record()` stores:**
   - `run_id`: `data.id`, as a string. If it's missing or empty, nothing is stored and it throws `RouteConnexRequestException` with the response (user's choice). #13 (Sync calls) will change this path.
@@ -221,22 +236,77 @@ State found during planning:
 **Validate:** `make test`
 **Commit:** `Document RouteConnexRun tracking in the Boost skill, README and project docs`
 
+### Step 5: Review fix: `finished_at` for a Run created finished
+
+**Status:** todo
+
+Review finding 1: a create answer that is already finished stores `finished_at = null`, and `updateFromRouteConnex()` never sets it later.
+
+- [ ] `src/Runs/RouteConnexRunRecorder.php`: `attributes()` stores `finished_at = now()` when the stored status is finished, `null` otherwise
+- [ ] `docs/features/run-tracking.md`: `finished_at` is also set when the create answer is already finished
+- [ ] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`), on every database: a create answer with each finished status stores `finished_at` (with a frozen time), and an unfinished or missing status leaves it `null`
+
+**Validate:** `make test`, `make test-all`
+**Commit:** `Set finished_at on Runs the API reports finished when they are created`
+
+### Step 6: Review fix: System calls only from config Apps or the `models.app` class
+
+**Status:** todo
+
+Review findings 2 and 3. The rule is in Decisions (`checkApp()`, added in review).
+
+- [ ] `src/Exceptions/RouteConnexConfigurationException.php`: a named constructor (e.g. `appNotRunApp()`) naming the App's class and the `models.app` class, saying to set the model in `models.app` before calling a System Service
+- [ ] `src/Runs/RouteConnexRunRecorder.php`: `checkApp()` throws it for an App that isn't a `RouteConnexConfigApp` and whose class isn't exactly `models.app`, before the key check
+- [ ] Tests (`tests/Feature/RouteConnexRunRecorderTest.php`, and any other test the new rule breaks):
+  - a plain App, a model that isn't `models.app`, and a subclass of `models.app` are refused before any request is sent, and nothing is stored
+  - a consumer model set in `models.app` stores `app_id` (the old "any App with a key" test, reworked)
+  - `test-auth` still works with a plain App and with a model outside `models.app`
+  - "stores the Run of a model App on that App's connection" sets `models.app` to `TenantRouteConnexApp`, and checks that `$run->app` finds it
+- [ ] Docs:
+  - README and the Boost skill: System calls need a config App or the `models.app` class; the exceptions tables; set a Tenant's connection on the App model class (a `$connection` or `getConnectionName()`), not with `->on()` on an instance, so `$run->app` finds it (Review finding 3)
+  - `docs/features/run-tracking.md` (the `checkApp()` bullet), `docs/features/apps.md` (`RouteConnex::app()` takes any contract, but System calls need a config App or `models.app`) and `docs/features/sdk-layer.md` (the configuration exception's cases)
+- [ ] `CHANGELOG.md`: update the item "System calls fail before sending when a model App has no key." to cover Apps outside `models.app`, instead of adding one
+
+**Validate:** `make test`, `make test-all`
+**Commit:** `Refuse System calls from Apps that Runs can't find again`
+
 ## Acceptance Criteria
 
-- [ ] `php artisan vendor:publish --tag=route-connex-laravel-migrations` publishes the `route_connex_runs` migration, which runs on MySQL 8.0+, PostgreSQL 14+, MongoDB 7.0+ and SQLite.
-- [ ] Every System call (`files()->get/post`, `driveColumns()->get`, `records()->get/post`) stores a `RouteConnexRun` (the `models.run` class) once the API returns a Run ID, and returns it.
-- [ ] The Run holds `run_id`, exactly one of `app_name`/`app_id`, `service`, `type`, `status` (as `RouteConnexRunStatus`), `meta`, `request` and `response`. `runs.store_request`/`runs.store_response` turn the payloads off.
-- [ ] `RouteConnexRunCreated` fires once per stored Run.
-- [ ] A Run is stored on the Run model's own connection, else on the model App's connection, else on the default one.
+- [x] `php artisan vendor:publish --tag=route-connex-laravel-migrations` publishes the `route_connex_runs` migration, which runs on MySQL 8.0+, PostgreSQL 14+, MongoDB 7.0+ and SQLite.
+- [x] Every System call (`files()->get/post`, `driveColumns()->get`, `records()->get/post`) stores a `RouteConnexRun` (the `models.run` class) once the API returns a Run ID, and returns it.
+- [x] The Run holds `run_id`, exactly one of `app_name`/`app_id`, `service`, `type`, `status` (as `RouteConnexRunStatus`), `meta`, `request` and `response`. `runs.store_request`/`runs.store_response` turn the payloads off.
+- [x] `RouteConnexRunCreated` fires once per stored Run.
+- [x] A Run is stored on the Run model's own connection, else on the model App's connection, else on the default one.
 - [ ] `$run->app` returns the config App or the model App (integer, string or ObjectId key) and throws when it's gone.
-- [ ] No Run ID, an unknown status or an App without a key fail with package exceptions, and store nothing.
+- [x] No Run ID, an unknown status or an App without a key fail with package exceptions, and store nothing.
 - [ ] `$run->refreshFromRouteConnex()` updates the Run from RouteConnex, a finished status stays final, and `finished_at` is set when the Run finishes.
-- [ ] A `RouteConnexRun` subclass with `DocumentModel` set in `models.run` works on MongoDB, including with its App on an SQL connection.
-- [ ] A bound `RouteConnexRunRecorder` subclass replaces the shipped one.
-- [ ] `make test` and `make test-all` pass, and the tests pass at the minimum database versions.
-- [ ] The Boost skill, README and `docs/` describe Run tracking as implemented. `run-tracking.md` and its roadmap theme are `in progress`.
-- [ ] `CHANGELOG.md` lists the task's items under `# feature/run-tracking`, and `version` is `feature/run-tracking`.
+- [x] A `RouteConnexRun` subclass with `DocumentModel` set in `models.run` works on MongoDB, including with its App on an SQL connection.
+- [x] A bound `RouteConnexRunRecorder` subclass replaces the shipped one.
+- [x] `make test` and `make test-all` pass, and the tests pass at the minimum database versions.
+- [x] The Boost skill, README and `docs/` describe Run tracking as implemented. `run-tracking.md` and its roadmap theme are `in progress`.
+- [x] `CHANGELOG.md` lists the task's items under `# feature/run-tracking`, and `version` is `feature/run-tracking`.
 
 ## Review
 
-Findings from Phase 3 (filled in by the reviewing agent).
+Reviewed on `gandalf` in `claude --ide --resume fab77502-c630-48aa-aa61-1a9d2bea0561`, against the code on `feature/run-tracking` (`5fe77a3`), not the ticked boxes.
+
+**Validation:** all green.
+
+- `make test`: lint, PHPStan, type coverage 100%, 244 passed and 1 skipped (the MongoDB-only test)
+- `make test-all`: SQLite, MySQL and PostgreSQL 244 passed and 1 skipped, MongoDB 245 passed
+- Minimum versions: `MYSQL_VERSION=8.0 make test-mysql` and `POSTGRES_VERSION=14 make test-pgsql` 244 passed and 1 skipped, `MONGO_VERSION=7.0 make test-mongodb` 245 passed
+
+**Checked and fine:** the migration matches Decisions (no enums, `CHECK`s or unique keys, `status` + `finished_at` index) and is published under `route-connex-laravel-migrations`. All five System endpoints return the stored Run (`RouteConnexEndpointsTest`). `checkApp()` runs before sending. The recorder's connection rule, `RouteConnexRunCreated`, `runs.store_*`, the exceptions and their messages, `updateFromRouteConnex()` and `refreshFromRouteConnex()` all match Decisions and are tested on every database. `illuminate/queue` and `Attribute::shouldCache()` work on Laravel 12 and 13. The README, Boost skill and `docs/` match the code, `CHANGELOG.md` lists the task under `# feature/run-tracking` within the item rules, and `version` is `feature/run-tracking`.
+
+**Findings** (1 and 2 were confirmed with throwaway tests, since deleted):
+
+1. **A Run created with a finished status never gets `finished_at` (bug).** `RouteConnexRunRecorder::attributes()` stores `data.status.id` but never sets `finished_at`. When the create answer is already finished (`dry-run`, `succeeded`, `failed` or `errored`), the Run is stored finished with `finished_at = null`. Then `updateFromRouteConnex()` returns early for every later update, because the status is final, so `finished_at` stays `null` for good. This breaks the acceptance criterion "`finished_at` is set when the Run finishes", and #8's purge (which selects on `finished_at`) would never purge these Runs. Fix: set `finished_at = now()` in `record()` when the stored status is finished, with a test.
+2. **`$run->app` can return another App for a Run whose App isn't the `models.app` class (design gap).** The recorder stores `app_id` for any App with a key, including plain objects (`PlainApp`) and models that aren't set in `models.app`. `$run->app` then runs `models.app::find($app_id)`, which returns any unrelated App row with the same key: a plain App with key `1` resolves to `RouteConnexApp #1`, with that App's Credentials. `refreshFromRouteConnex()` then calls RouteConnex as that other App. `apps.md` and the skill say `RouteConnex::app()` takes "any object that implements" the contract, and nothing says such Runs can't be resolved. #9's Callbacks will also find Apps only through `models.app`. Options:
+   - **a.** `checkApp()` refuses System calls from an App that is neither a `RouteConnexConfigApp` nor an instance of the `models.app` class, with a new `RouteConnexConfigurationException`. A stored Run can then always be resolved to its own App. Non-System calls (`about`, `test-auth`, `run/{id}`) keep working with any App.
+   - **b.** Keep the behavior and document the limit (README, skill, `run-tracking.md`, `apps.md`): only Runs of config Apps and of the `models.app` class can be resolved and refreshed.
+3. **Minor: a model App moved to another connection at runtime.** The recorder stores the Run on the App *instance's* connection (`RouteConnexApp::on('tenant')->find(1)` puts it on `tenant`), but `$run->app` looks the App up on the `models.app` *class's* connection, as Decisions say. Tenancy setups that set the connection on the class (a `$connection` property, or a trait overriding `getConnectionName()`) or switch the default connection are consistent. Only `->on()`/`setConnection()` on an instance isn't. Suggest one README sentence ("set the Tenant connection on the App model class, not with `->on()`") rather than a code change.
+4. **Nit:** `run-tracking.md`'s Scope still says `refreshFromRouteConnex()` "fires the same status events as a Callback". That is the end state, and the new "Already in the code" section says the events come with #9, so no change is needed.
+
+**Outcome (user's choices):** finding 1 → Step 5. Finding 2 → option a, Step 6. Finding 3 → a doc sentence in Step 6. Finding 4 → no change.
+
+**Acceptance criteria:** all met except "`finished_at` is set when the Run finishes" (finding 1) and "`$run->app` returns the config App or the model App" (finding 2, for Apps outside `models.app`). Both stay unticked until fixed.
